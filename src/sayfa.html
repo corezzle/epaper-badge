@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yaka kartı</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px -apple-system,system-ui,sans-serif;background:#f2f4f5;color:#00102E}
+header{background:#00102E;color:#fff;padding:18px 16px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.75;font-size:14px}
+main{padding:12px 16px 40px;max-width:520px;margin:auto}
+fieldset{border:0;background:#fff;border-radius:14px;padding:14px;margin:0 0 14px}
+legend{font-weight:600;padding:0 4px;color:#004C6A}
+label{display:block;font-size:13px;color:#4a5568;margin:10px 0 4px}
+input[type=text],input[type=tel],input[type=email],input[type=url]{width:100%;padding:11px 12px;border:1px solid #d4dbe0;border-radius:10px;font-size:16px}
+.foto{display:flex;gap:14px;align-items:flex-start}
+canvas{width:112px;height:140px;border:2px solid #00102E;border-radius:4px;background:#ddd;image-rendering:pixelated}
+.dugme{display:block;width:100%;padding:15px;border:0;border-radius:12px;background:#00CAD7;color:#00102E;font-size:17px;font-weight:700}
+.ikincil{background:#E4F0EE;font-weight:500;padding:10px;font-size:14px;margin-top:8px}
+input[type=range]{width:100%}#durum{margin-top:12px;text-align:center;font-size:15px}
+</style></head><body>
+<header><h1>E-kağıt yaka kartı</h1><p>Bilgilerini gir, fotoğrafını seç, karta bas.</p></header>
+<main>
+<fieldset><legend>Etkinlik</legend>
+<label>Etkinlik adı</label><input type="text" id="etkinlik" maxlength="40">
+<label>Alt başlık</label><input type="text" id="alt" maxlength="60">
+<label>Yer</label><input type="text" id="yer" maxlength="60">
+</fieldset>
+<fieldset><legend>Sen</legend>
+<label>Ad Soyad</label><input type="text" id="ad" maxlength="60" autocomplete="name">
+<label>Şirket</label><input type="text" id="sirket" maxlength="60" autocomplete="organization">
+<label>Unvan</label><input type="text" id="unvan" maxlength="60" autocomplete="organization-title">
+<label>Telefon (QR kartvizitte)</label><input type="tel" id="tel" maxlength="30" autocomplete="tel">
+<label>E-posta (QR kartvizitte)</label><input type="email" id="eposta" maxlength="80" autocomplete="email">
+<label>Web (QR kartvizitte)</label><input type="url" id="web" maxlength="120" placeholder="https://">
+</fieldset>
+<fieldset><legend>QR kod</legend>
+<label>QR bağlantısı (dijital kartvizit)</label><input type="url" id="qr" maxlength="120" placeholder="https://example.com/adiniz">
+<p style="font-size:13px;color:#4a5568;margin:8px 0 0">Doluysa QR bu adresi açar. Boşsa QR, bilgilerini telefon rehberine kaydettirir.</p>
+</fieldset>
+<fieldset><legend>Wi-Fi (internet)</legend>
+<label>Ağ adı</label><input type="text" id="wifi_ag" maxlength="32" autocomplete="off" autocapitalize="off">
+<label>Şifre</label><input type="password" id="wifi_sifre" maxlength="63" autocomplete="off" placeholder="değiştirmeyeceksen boş bırak">
+<p style="font-size:13px;color:#4a5568;margin:8px 0 0">Kart bu ağa bağlanıp panelden bilgilerini alır. Telefon erişim noktası kullanıyorsan iPhone'da "Uyumluluğu En Üst Düzeye Çıkar" açık olmalı (kart yalnız 2,4 GHz görür). Yeni ağ öncelikli olur, öncekisi yedekte kalır.</p>
+</fieldset>
+<fieldset><legend>Fotoğraf</legend>
+<div class="foto"><canvas id="onizle" width="224" height="280"></canvas>
+<div style="flex:1"><input type="file" id="dosya" accept="image/*">
+<label>Parlaklık</label><input type="range" id="parlak" min="-60" max="60" value="0">
+<label>Kontrast</label><input type="range" id="kontrast" min="50" max="200" value="120">
+<button class="dugme ikincil" id="kaldir" type="button">Fotoğrafı kaldır</button></div></div>
+</fieldset>
+<button class="dugme" id="kaydet" type="button">Kaydet ve karta bas</button>
+<div id="durum"></div>
+</main>
+<script>
+const W=224,H=280,AL=["ad","sirket","unvan","tel","eposta","web","etkinlik","alt","yer","qr"];
+const $=i=>document.getElementById(i);let resim=null,foto=null,kaldir=false;
+fetch("/profil").then(r=>r.json()).then(p=>{AL.forEach(k=>$(k).value=p[k]||"");$("wifi_ag").value=p.wifi_ag||"";window._eskiAg=p.wifi_ag||"";
+ if(p.foto)durum("Kartta kayıtlı bir fotoğraf var. Yenisini seçebilirsin.")});
+function durum(t){$("durum").textContent=t}
+$("dosya").onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();
+ im.onload=()=>{resim=im;kaldir=false;isle()};im.src=URL.createObjectURL(f)};
+$("parlak").oninput=$("kontrast").oninput=()=>resim&&isle();
+$("kaldir").onclick=()=>{resim=null;foto=null;kaldir=true;const x=$("onizle").getContext("2d");
+ x.fillStyle="#ddd";x.fillRect(0,0,W,H);durum("Fotoğraf kaldırılacak; kartta baş harflerin görünür.")};
+/* Kırp (ortadan, doldurarak), griye çevir, Floyd-Steinberg ile 4 tona indir, 2 bit/piksel paketle */
+function isle(){const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
+ const s=Math.max(W/resim.width,H/resim.height),w=resim.width*s,h=resim.height*s;
+ x.drawImage(resim,(W-w)/2,(H-h)/2,w,h);const d=x.getImageData(0,0,W,H).data;
+ const b=+$("parlak").value,k=$("kontrast").value/100,g=new Float32Array(W*H);
+ for(let i=0;i<W*H;i++){let v=.299*d[4*i]+.587*d[4*i+1]+.114*d[4*i+2];g[i]=(v-128)*k+128+b}
+ const out=new Uint8Array(W*H/4),o=$("onizle").getContext("2d"),od=o.createImageData(W,H);
+ for(let y=0;y<H;y++)for(let x2=0;x2<W;x2++){const i=y*W+x2,v=Math.max(0,Math.min(255,g[i]));
+  const q=Math.round(v/85),e=v-q*85;
+  if(x2+1<W)g[i+1]+=e*7/16;if(y+1<H){if(x2>0)g[i+W-1]+=e*3/16;g[i+W]+=e*5/16;if(x2+1<W)g[i+W+1]+=e/16}
+  out[i>>2]|=q<<(6-2*(i&3));const c2=q*85;od.data[4*i]=od.data[4*i+1]=od.data[4*i+2]=c2;od.data[4*i+3]=255}
+ o.putImageData(od,0,0);foto=out;durum("Önizleme: kartta böyle görünecek (4 gri ton).")}
+$("kaydet").onclick=async()=>{const p={};AL.forEach(k=>p[k]=$(k).value.trim());
+ if(!p.ad){durum("Ad Soyad boş olamaz.");return}
+ $("kaydet").disabled=true;
+ try{durum("Kaydediliyor…");
+  let r=await fetch("/profil",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(p)});
+  if(!r.ok)throw"profil";
+  if(foto){durum("Fotoğraf gönderiliyor…");r=await fetch("/foto",{method:"POST",headers:{"Content-Type":"application/octet-stream"},body:foto});if(!r.ok)throw"foto"}
+  else if(kaldir){r=await fetch("/foto",{method:"POST",body:""});if(!r.ok)throw"foto"}
+  const ag=$("wifi_ag").value.trim(),sf=$("wifi_sifre").value;
+  if(ag&&(ag!==window._eskiAg||sf)){durum("Wi-Fi kaydediliyor…");
+   r=await fetch("/wifi",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ag,sifre:sf})});
+   if(!r.ok)throw"wifi (şifre en az 8 karakter)"}
+  await fetch("/bitti",{method:"POST"});
+  durum("Tamam. Kart birkaç saniye içinde güncellenir, Wi-Fi kapanır.")}
+ catch(e){durum("Gönderilemedi ("+e+"). Wi-Fi bağlantısını kontrol edip tekrar dene.");$("kaydet").disabled=false}};
+</script></body></html>

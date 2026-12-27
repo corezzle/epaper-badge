@@ -1,0 +1,5 @@
+.pio/
+.vscode/
+sdkconfig.pulsar_epaper.old
+*.bin
+__pycache__/

@@ -1,0 +1,10 @@
+# Pulsar e-kağıt (2026-12-23). Yerleşim tools/nar_yukle.sh ile uyumlu: bölüm tablosu 0x8000, otadata 0xe000, uygulama 0x10000.
+# Name,   Type, SubType, Offset,   Size
+nvs,      data, nvs,     0x9000,   0x5000
+otadata,  data, ota,     0xe000,   0x2000
+app0,     app,  ota_0,   0x10000,  0x300000
+app1,     app,  ota_1,   0x310000, 0x300000
+# 2026-12-23: kart fotoğrafı (224x280, 2 bit/piksel = 15 680 bayt)
+foto,     data, 0x40,    0x610000, 0x10000
+# 2026-12-25: ortak kart, saat sahiplerinin bilgileri. 64 yuva x 20 KB (4 KB baslik + profil, 16 KB fotograf).
+saatler,  data, 0x41,    0x620000, 0x140000

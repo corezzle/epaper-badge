@@ -1,0 +1,53 @@
+# Pulsar (NAR-ESP32S3-DK) + GDEY0397T81P e-kağıt, 2026-12-23
+CONFIG_IDF_TARGET="esp32s3"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y
+CONFIG_FREERTOS_HZ=1000
+# LVGL + TinyTTF ana görevde çalışır
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=10
+
+# Flash: SiP içindeki GD25LQ256 (32 MB, 1,8 V). Ayarlar NarRTOS saat derlemesinden.
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="32MB"
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_BOOTLOADER_FLASH_32BIT_ADDR=y
+CONFIG_BOOTLOADER_FLASH_NEEDS_32BIT_FEAT=y
+CONFIG_BOOTLOADER_FLASH_NEEDS_32BIT_ADDR_QUAD_FLASH=y
+CONFIG_BOOTLOADER_VDDSDIO_BOOST_1_9V=y
+CONFIG_SPI_FLASH_VENDOR_GD_SUPPORT_ENABLED=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# PSRAM kapalı: 48 KB kare tamponu iç RAM'e sığıyor, 80 MHz PSRAM sorunundan da etkilenmez.
+# CONFIG_SPIRAM is not set
+
+# Konsol yalnız USB-Serial-JTAG: UART0 (GPIO43/44) e-kağıdın RES/BUSY hattı.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# Kurulum sayfası (kartın Wi-Fi'si): telefonların uzun başlıkları ve bağlantı denetim adresleri
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=1024
+CONFIG_HTTPD_MAX_URI_LEN=512
+
+# Misafir ağı girişi: telefon kartın Wi-Fi'sinden, kart üzerinden (NAT) Teknopark giriş sayfasına çıkar
+CONFIG_LWIP_IP_FORWARD=y
+CONFIG_LWIP_IPV4_NAPT=y
+
+# Ortak kart (2026-12-25): saatlerin Bluetooth yayınını dinlemek için NimBLE, yalnız gözlemci (dinleme) rolü.
+# Kart yayın yapmaz, bağlanmaz; Bluetooth yalnız tarama süresince açılır (takan.c).
+# CENTRAL açık: yalnız gözlemci rolünde NimBLE kapanırken kurulmamış bir kuyruğu söküp çöküyor (IDF 5.5.3,
+# ble_hs.c: rx kuyruğu NIMBLE_BLE_CONNECT ile kurulur, koşulsuz sökülür). Kart yine bağlantı kurmaz.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=y
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+# CONFIG_BT_NIMBLE_ROLE_PERIPHERAL is not set
+# CONFIG_BT_NIMBLE_ROLE_BROADCASTER is not set
+# CONFIG_BT_NIMBLE_SECURITY_ENABLE is not set
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+
+# 2026-12-25: Bluetooth kalıcı olarak ~20 KB yer tuttuğu için TLS tamponları gerektiği an ayrılır, el sıkışmadan sonra küçülür.
+CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
+CONFIG_MBEDTLS_DYNAMIC_FREE_CONFIG_DATA=y

@@ -19,9 +19,10 @@ and shows a full-screen **FALL DETECTED** message after a fall.
 > ⚠️ **Engineering samples.** The hardware described here is at engineering-sample stage. Series
 > production will use a new hardware revision; pin assignments and power settings may change.
 
-## Where to buy
+## Where to buy · Website
 
 Corezzle boards and kits are available at the **[Corezzle Shop](https://shop.corezzle.com)**.
+For more about Corezzle and our products, visit **[corezzle.com](https://www.corezzle.com/en)**.
 
 ## Features
 

@@ -2,6 +2,10 @@
 
 [English](README.md) | **Türkçe**
 
+<p align="center">
+  <img src="docs/badge.jpg" alt="HASAT 2026, Teknopark İstanbul'da e-kağıt yaka kartı" width="360">
+</p>
+
 ESP32-S3 SiP kartı (NAR-ESP32S3-DK) ve Good Display GDEY0397T81P paneli (3,97", 800×480, SSD1677,
 4 gri tonu) üzerine kurulu bir e-kağıt yaka kartının yazılımı.
 

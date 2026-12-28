@@ -2,6 +2,10 @@
 
 **English** | [Türkçe](README.tr.md)
 
+<p align="center">
+  <img src="docs/badge.jpg" alt="The e-paper badge at HASAT 2026, Teknopark İstanbul" width="360">
+</p>
+
 Firmware for an e-paper name badge built on an ESP32-S3 SiP board (NAR-ESP32S3-DK) and a
 Good Display GDEY0397T81P panel (3.97", 800×480, SSD1677, 4 gray levels).
 

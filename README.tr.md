@@ -16,6 +16,9 @@ ve bir düşmeden sonra tam ekran **FALL DETECTED** (düşme algılandı) mesaj�
 > **Kullanmadan önce:** bu depodaki sunucu adresi bir yer tutucudur (`https://example.com`).
 > Yaka kartı, siz onu kendi panelinize yönlendirene kadar eşitleme yapamaz. Bkz. [Sunucu bağlantısı](#sunucu-bağlantısı).
 
+> ⚠️ **Mühendislik örneği.** Burada anlatılan donanım mühendislik örneği (engineering sample) aşamasındadır.
+> Seri üretimde yeni bir donanım sürümü kullanılacak; pin atamaları ve güç ayarları değişebilir.
+
 ## Nereden alınır
 
 Corezzle kartları ve kitleri **[Corezzle Shop](https://shop.corezzle.com)** üzerinden satın alınabilir.
@@ -55,6 +58,43 @@ Bağlantı (DESPI-C02 → kart):
 
 Pinler `platformio.ini` içinde (`build_flags`) ayarlanır. Kart beslenirken panel kablosunu takıp
 çıkarmayın.
+
+Diğer pinler:
+
+| GPIO | Bağlı olduğu yer |
+|---|---|
+| 0 | BOOT tuşu, düşük seviyede etkin (yaka kartını uykudan da uyandırır) |
+| 14 / 15 | I2C SCL / SDA: PMIC (`0x34`) ve ICM-42670-P hareket sensörü (`0x68`) |
+| 19 / 20 | USB D− / D+ (konsol ve yükleme) |
+| 21 | Hareket sensörü INT1 |
+| 33–37 | Octal PSRAM kullanır; boşta değil |
+
+Güç tuşu bir GPIO'ya değil PMIC'e (PWRON) bağlıdır; yazılım onu I2C üzerinden okur.
+
+### Güç (PMIC)
+
+Kartta I2C üzerinde (adres `0x34`, SDA GPIO15, SCL GPIO14) **X-Powers AXP2101** güç yönetim çipi var.
+Mühendislik örneklerinde çipin lineer şarjlı sürümü (Chip ID `0x47`) bulunur: LDO çıkışları kapalı başlar
+ve kayıtları güç kesilince silinir; bu yüzden yazılım ihtiyaç duyduğu ayarları her açılışta yeniden yazar.
+
+| Çıkış | Beslediği | Bu yazılımın ayarı |
+|---|---|---|
+| DCDC1 | VCC3V3: ESP32-S3, flash ve PSRAM | PMIC'in açılış hâli |
+| ALDO1 | A3V3: dokunmatik denetleyici, RTC ve I2C pull-up dirençleri | PMIC'in açılış hâli |
+| ALDO2 | Kart pinine çıkar (saatte ekran beslemesi) | PMIC'in açılış hâli |
+| ALDO3 | Titreşim motoru | PMIC'in açılış hâli |
+| ALDO4 | Hareket sensörünün I/O beslemesi (VDDIO) | 3,3 V, hareket sensörü için |
+| DCDC2, DCDC3, DCDC4, BLDO1, BLDO2, DLDO1, DLDO2 | Bağlı değil | — |
+| DCDC5 | Kullanılmaz: çıkışı VSYS düğümüne bağlı, kapalı kalmalı | — |
+
+Diğer ayarlar (`src/pmic.c`):
+
+- Pil gerilimi ölçümü, pil algılama ve yakıt göstergesi (pil yüzdesi) açılır. Şarj ayarları değiştirilmez.
+- PMIC'in kendi uzun basışla kapatma özelliği (REG `0x22` bit 1) kapatılır; bunun yerine güç tuşu 10 saniye
+  basılı tutulunca yaka kartı yazılımdan kapanır.
+- PMIC'in PWROK çıkışı ESP32-S3'ün reset hattını (CHIP_PU) sürer. PMIC kesme hattı bağlı değil; yazılım
+  çipi düzenli aralıklarla okur.
+- TS pininde 10 kΩ termistör var.
 
 ## Derleme ve yükleme
 

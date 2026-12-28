@@ -16,6 +16,9 @@ and shows a full-screen **FALL DETECTED** message after a fall.
 > **Before you use it:** the server address in this repository is a placeholder (`https://example.com`).
 > The badge cannot sync until you point it at your own panel. See [Server connection](#server-connection).
 
+> ⚠️ **Engineering samples.** The hardware described here is at engineering-sample stage. Series
+> production will use a new hardware revision; pin assignments and power settings may change.
+
 ## Where to buy
 
 Corezzle boards and kits are available at the **[Corezzle Shop](https://shop.corezzle.com)**.
@@ -55,6 +58,45 @@ Wiring (DESPI-C02 → board):
 
 Pins are set in `platformio.ini` (`build_flags`). Do not plug or unplug the panel cable while the
 board is powered.
+
+Other pins:
+
+| GPIO | Connected to |
+|---|---|
+| 0 | BOOT button, active low (also wakes the badge from sleep) |
+| 14 / 15 | I2C SCL / SDA: PMIC (`0x34`) and ICM-42670-P motion sensor (`0x68`) |
+| 19 / 20 | USB D− / D+ (console and flashing) |
+| 21 | Motion sensor INT1 |
+| 33–37 | Used by the octal PSRAM; not available |
+
+The power button is wired to the PMIC (PWRON), not to a GPIO; the firmware reads it over I2C.
+
+### Power (PMIC)
+
+The board uses an **X-Powers AXP2101** power management chip on I2C (address `0x34`, SDA GPIO15,
+SCL GPIO14). Engineering samples carry the linear-charger version of the chip (Chip ID `0x47`): its LDO
+outputs start switched off and its registers lose their values when power is removed, so the firmware
+writes the settings it needs on every boot.
+
+| Output | Feeds | Set by this firmware |
+|---|---|---|
+| DCDC1 | VCC3V3: ESP32-S3, flash and PSRAM | Left as the PMIC starts |
+| ALDO1 | A3V3: touch controller, RTC and the I2C pull-up resistors | Left as the PMIC starts |
+| ALDO2 | Brought out to a board pin (display power on the watch) | Left as the PMIC starts |
+| ALDO3 | Vibration motor | Left as the PMIC starts |
+| ALDO4 | Motion sensor I/O supply (VDDIO) | 3.3 V, for the motion sensor |
+| DCDC2, DCDC3, DCDC4, BLDO1, BLDO2, DLDO1, DLDO2 | Not connected | — |
+| DCDC5 | Not used: its output is tied to the VSYS node, keep it off | — |
+
+Other settings (`src/pmic.c`):
+
+- Battery voltage measurement, battery detection and the fuel gauge (battery percentage) are switched on.
+  Charger settings are not changed.
+- The PMIC's own long-press power-off (REG `0x22` bit 1) is turned off; holding the power button for
+  10 seconds powers the badge off from software instead.
+- The PMIC's PWROK output drives the ESP32-S3 reset line (CHIP_PU). The PMIC interrupt line is not
+  connected; the firmware polls the chip.
+- The TS pin has a 10 kΩ thermistor.
 
 ## Build and flash
 

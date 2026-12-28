@@ -1,5 +1,7 @@
 # epaper-badge
 
+**English** | [Türkçe](README.tr.md)
+
 Firmware for an e-paper name badge built on an ESP32-S3 SiP board (NAR-ESP32S3-DK) and a
 Good Display GDEY0397T81P panel (3.97", 800×480, SSD1677, 4 gray levels).
 
@@ -9,6 +11,10 @@ and shows a full-screen **FALL DETECTED** message after a fall.
 
 > **Before you use it:** the server address in this repository is a placeholder (`https://example.com`).
 > The badge cannot sync until you point it at your own panel. See [Server connection](#server-connection).
+
+## Where to buy
+
+Corezzle boards and kits are available at the **[Corezzle Shop](https://shop.corezzle.com)**.
 
 ## Features
 
